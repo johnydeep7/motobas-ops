@@ -1,6 +1,6 @@
 # motobas-db-backup
 
-Nightly encrypted backup of the Motobas production database (Neon project `motobas`, region AWS Europe Frankfurt, branch `production`), plus a daily Neon snapshot branch. Everything runs on free tiers and this repository is private, so no dump, log or artifact is public.
+Nightly encrypted backup of the Motobas production database (Neon project `motobas`, region AWS Europe Frankfurt, branch `production`), plus a daily Neon snapshot branch. Everything runs on free tiers. No dump ever lands in this repository or in a workflow log: the encrypted dump goes to a private object-storage bucket and the job logs only sizes, hashes and object keys.
 
 ## What runs
 
@@ -11,7 +11,7 @@ Nightly encrypted backup of the Motobas production database (Neon project `motob
 
 ## Where the copies live
 
-- Object storage: `s3://db-backups/daily/...` on the branch endpoint `https://br-fragrant-haze-bginut20.storage.c-9.eu-central-1.aws.neon.tech` (S3-compatible, `path` addressing, bucket is **private** - a credential is required to read).
+- Object storage: `s3://db-backups/daily/...` on the project's Neon object-storage endpoint (S3-compatible, path addressing; the endpoint URL is in the `NEON_S3_ENDPOINT` repo secret). The bucket is **private** - a credential is required to read.
 - Snapshot branches: Neon project `motobas` (`snowy-grass-82267603`), branches named `backup/...`.
 - Neon's own instant restore: history window on the Free plan is 6 hours (Settings -> Postgres).
 
@@ -22,7 +22,7 @@ Nightly encrypted backup of the Motobas production database (Neon project `motob
 | `NEON_DATABASE_URL` | direct (unpooled) connection string for the production database |
 | `BACKUP_PASSPHRASE` | passphrase the dump is encrypted with - without it the dumps cannot be opened |
 | `NEON_S3_ACCESS_KEY_ID` / `NEON_S3_SECRET_ACCESS_KEY` | Neon object-storage credential (scopes `storage:read`, `storage:write`) |
-| `NEON_S3_ENDPOINT` / `NEON_S3_REGION` | `https://br-fragrant-haze-bginut20.storage.c-9.eu-central-1.aws.neon.tech` / `eu-central-1` |
+| `NEON_S3_ENDPOINT` / `NEON_S3_REGION` | the branch's object-storage endpoint URL and its region (`eu-central-1`) |
 | `NEON_API_KEY` / `NEON_PROJECT_ID` / `NEON_BRANCH_ID` | only for the snapshot-branch job |
 
 ## Restore
@@ -32,7 +32,7 @@ Restore into a **fresh, empty** database (a new Neon project, or a new branch wi
 ```bash
 export BACKUP_PASSPHRASE='...'            # the passphrase from the repo secret
 export AWS_ACCESS_KEY_ID='...' AWS_SECRET_ACCESS_KEY='...'
-export NEON_S3_ENDPOINT='https://br-fragrant-haze-bginut20.storage.c-9.eu-central-1.aws.neon.tech'
+export NEON_S3_ENDPOINT='<endpoint from the NEON_S3_ENDPOINT secret>'
 export NEON_S3_REGION='eu-central-1'
 pip install boto3
 
